@@ -1,0 +1,209 @@
+<!doctype html>
+
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>موقع تقييم خدمات ما بعد البيع - نسخة HTML</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--accent:#0b6b3a;--muted:#666}
+    body{font-family:system-ui,Segoe UI,Arial;background:var(--bg);margin:0;padding:20px;color:#111}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    h1{margin:0;font-size:20px}
+    .container{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 320px;gap:16px}
+    .card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 1px 4px rgba(15,15,15,.06)}
+    .company{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:10px}
+    .company .info{max-width:65%}
+    .company .info .name{font-weight:700}
+    .company .actions{ text-align:right }
+    button{cursor:pointer;border:0;padding:8px 10px;border-radius:8px}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #ddd}
+    select,input,textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #ddd}
+    .small{font-size:13px;color:var(--muted)}
+    .stars{color:#ffb400;font-size:16px}
+    .reviews{max-height:300px;overflow:auto}
+    .review{padding:8px;border-bottom:1px solid #f0f0f0}
+    .flex{display:flex;gap:8px}
+    form .row{margin-bottom:8px}
+    footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>موقع تقييم خدمات ما بعد البيع</h1>
+    <div class="small">نسخة HTML ثابتة - تستخدم التخزين المحلي</div>
+  </header>  <main class="container">
+    <section>
+      <div class="card">
+        <h2 style="margin-top:0">قائمة الشركات</h2>
+        <div id="companies"></div>
+      </div><div id="detailHolder"></div>
+</section>
+
+<aside>
+  <div class="card">
+    <h3 style="margin-top:0">إحصاءات عامة</h3>
+    <div class="small">عدد الشركات: <span id="countCompanies">0</span></div>
+    <div class="small">عدد التقييمات: <span id="countReviews">0</span></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3 style="margin-top:0">إضافة شركة وهمية</h3>
+    <div class="row"><input id="newName" placeholder="اسم الشركة" /></div>
+    <div class="row"><input id="newDesc" placeholder="وصف قصير" /></div>
+    <div style="text-align:left"><button id="addCompany" class="btn-primary">إضافة</button></div>
+  </div>
+</aside>
+
+  </main>  <footer>
+    تم الإنشاء سريعًا لعرض الفكرة. احفظ الملف وافتحه محليًا.
+  </footer>  <script>
+    // بيانات افتراضية
+    const defaultCompanies = [
+      {id:'c1',name:'شركة الجزائر للخدمات',description:'خدمة ما بعد البيع سريعة وموثوقة.'},
+      {id:'c2',name:'المؤسسة الوطنية للصيانة',description:'تغطية وطنية وخيارات ضمان متنوعة.'},
+      {id:'c3',name:'خدمات المستقبل',description:'متخصصة في الأجهزة الإلكترونية.'}
+    ];
+
+    // التخزين المحلي
+    const LS_COMP='mb_companies_html';
+    const LS_REV='mb_reviews_html';
+
+    let companies = JSON.parse(localStorage.getItem(LS_COMP) || 'null') || defaultCompanies.slice();
+    let reviews = JSON.parse(localStorage.getItem(LS_REV) || 'null') || [];
+
+    // عناصر
+    const companiesEl = document.getElementById('companies');
+    const detailHolder = document.getElementById('detailHolder');
+    const countCompanies = document.getElementById('countCompanies');
+    const countReviews = document.getElementById('countReviews');
+
+    function save(){ localStorage.setItem(LS_COMP, JSON.stringify(companies)); localStorage.setItem(LS_REV, JSON.stringify(reviews)); updateStats(); }
+
+    function calcAverage(companyId){
+      const r = reviews.filter(x=>x.companyId===companyId);
+      if(!r.length) return 0;
+      return Math.round((r.reduce((s,it)=>s+Number(it.rating),0)/r.length)*10)/10;
+    }
+
+    function stars(n){
+      const full = Math.round(n);
+      return '<span class="stars">' + Array.from({length:5},(_,i)=>i<full?'★':'☆').join('') + '</span>';
+    }
+
+    function renderCompanies(){
+      companiesEl.innerHTML='';
+      companies.forEach(c=>{
+        const avg = calcAverage(c.id);
+        const div = document.createElement('div'); div.className='company';
+        div.innerHTML = `<div class="info"><div class="name">${c.name}</div><div class="small">${c.description}</div></div>
+                         <div class="actions"><div>${avg? (avg + ' / 5') : 'لا تقييم بعد'}</div>
+                         <div>${stars(avg)}</div>
+                         <div style="margin-top:8px" class="flex"><button class="btn-primary" data-id="${c.id}">عرض</button><button class="btn-ghost" data-id="${c.id}" data-action="del">حذف</button></div>
+                         </div>`;
+        companiesEl.appendChild(div);
+      });
+      // إضافة مستمعي الأحداث
+      companiesEl.querySelectorAll('button').forEach(btn=>{
+        btn.addEventListener('click', e=>{
+          const id = btn.getAttribute('data-id');
+          const action = btn.getAttribute('data-action');
+          if(action==='del') return deleteCompany(id);
+          openDetail(id);
+        });
+      });
+      updateStats();
+    }
+
+    function updateStats(){ countCompanies.textContent = companies.length; countReviews.textContent = reviews.length; }
+
+    function deleteCompany(id){
+      if(!confirm('هل تريد حذف الشركة؟ ستُحذف أيضًا تقييماتها.')) return;
+      companies = companies.filter(c=>c.id!==id);
+      reviews = reviews.filter(r=>r.companyId!==id);
+      save(); renderCompanies(); detailHolder.innerHTML='';
+    }
+
+    function openDetail(id){
+      const c = companies.find(x=>x.id===id);
+      const avg = calcAverage(id);
+      detailHolder.innerHTML = `
+        <div class="card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2 style="margin:0">${c.name}</h2>
+              <div class="small">${c.description}</div>
+            </div>
+            <div style="text-align:right">${stars(avg)}<div class="small">${avg? avg + ' / 5' : 'لا تقييم بعد'}</div></div>
+          </div>
+
+          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 320px;gap:12px">
+            <div>
+              <h3 style="margin:0 0 8px 0">أضف تقييمًا</h3>
+              <form id="reviewForm">
+                <div class="row">
+                  <label class="small">التقييم</label>
+                  <select id="rating">
+                    <option value="5">5 نجوم</option>
+                    <option value="4">4 نجوم</option>
+                    <option value="3">3 نجوم</option>
+                    <option value="2">2 نجوم</option>
+                    <option value="1">1 نجمة</option>
+                  </select>
+                </div>
+                <div class="row"><label class="small">التعليق (اختياري)</label><textarea id="comment" rows="3"></textarea></div><div class="row"><label class="small">اسم المقيّم (اختياري)</label><input id="reviewerName" /></div>
+            <div style="text-align:left"><button type="submit" class="btn-primary">إرسال</button></div>
+          </form>
+        </div>
+
+        <div>
+          <h3 style="margin:0 0 8px 0">التقييمات السابقة</h3>
+          <div class="reviews" id="reviewsList"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // attach form handler
+  const form = document.getElementById('reviewForm');
+  const reviewsList = document.getElementById('reviewsList');
+  function renderReviews(){
+    const list = reviews.filter(r=>r.companyId===id);
+    if(!list.length) reviewsList.innerHTML='<div class="small p-2">لا توجد تقييمات بعد.</div>';
+    else reviewsList.innerHTML = list.map(r=>`<div class="review"><div style="display:flex;justify-content:space-between"><strong>${r.reviewerName||'مجهول'}</strong><span class="small">${new Date(r.date).toLocaleString()}</span></div><div>${stars(r.rating)}</div>${r.comment? '<div style="margin-top:6px">'+escapeHtml(r.comment)+'</div>':''}</div>`).join('');
+  }
+  renderReviews();
+
+  form.onsubmit = function(e){ e.preventDefault();
+    const rating = Number(document.getElementById('rating').value);
+    const comment = document.getElementById('comment').value.trim();
+    const reviewerName = document.getElementById('reviewerName').value.trim();
+    const rev = { id: 'r'+Math.random().toString(36).slice(2,9), companyId:id, rating, comment, reviewerName, date: (new Date()).toISOString() };
+    reviews.unshift(rev); save(); renderReviews(); renderCompanies(); // clear form
+    document.getElementById('comment').value=''; document.getElementById('reviewerName').value='';
+  };
+}
+
+// مفيدة للأمان عند العرض
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]; }); }
+
+// إضافة شركة
+document.getElementById('addCompany').addEventListener('click', ()=>{
+  const name = document.getElementById('newName').value.trim();
+  const desc = document.getElementById('newDesc').value.trim();
+  if(!name) return alert('أدخل اسم الشركة');
+  const c = { id: 'c'+Math.random().toString(36).slice(2,8), name, description: desc };
+  companies.push(c); save(); renderCompanies(); document.getElementById('newName').value=''; document.getElementById('newDesc').value='';
+});
+
+// بداية
+renderCompanies();
+
+// افتح أول شركة تلقائيًا
+if(companies.length) openDetail(companies[0].id);
+
+  </script>
+</body>
+</html>
